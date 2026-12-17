@@ -157,5 +157,13 @@
     "someone_died": "Jemand hat diese Nacht nicht überlebt...",
     "nobody_died": "Aber zum Glück ist niemand gestorben!",
     "no_shots": "Die Nacht verlief ruhig, niemand wurde angegriffen."
+  },
+    "pwa": {
+    "title": "Als App installieren?",
+    "text_android": "Starte MAFIA direkt vom Startbildschirm im echten Vollbildmodus.",
+    "text_ios": "Für den Vollbildmodus tippe unten auf <b>Teilen</b> (⬆️) und dann auf <b>„Zum Home-Bildschirm“</b>.",
+    "btn_install": "Installieren",
+    "btn_later": "Später"
   }
+
 }

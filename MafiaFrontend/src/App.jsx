@@ -145,6 +145,85 @@ function App() {
     return () => newSocket.close();
   }, []);
 
+    // PWA Installations-Einladung (Android direkt, iOS als Hinweis, 1 Tag Pause bei "Später")
+  useEffect(() => {
+    const isStandalone =
+      window.matchMedia('(display-mode: fullscreen)').matches ||
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
+
+    // Nicht anzeigen, wenn bereits als App installiert oder Spieler schon eingeloggt
+    if (isStandalone || localStorage.getItem("mafia_name")) return;
+
+    const dismissedUntil = Number(localStorage.getItem("mafia_pwa_dismissed_until") || 0);
+    if (Date.now() < dismissedUntil) return;
+
+    const snoozeOneDay = () => {
+      localStorage.setItem("mafia_pwa_dismissed_until", String(Date.now() + 24 * 60 * 60 * 1000));
+    };
+
+    let promptShown = false;
+
+    const handleBeforeInstall = (e) => {
+      e.preventDefault();
+      if (promptShown) return;
+      promptShown = true;
+
+      Swal.fire({
+        title: t('pwa.title'),
+        text: t('pwa.text_android'),
+        imageUrl: '/icon_mafia.png',
+        imageWidth: 80,
+        imageHeight: 80,
+        showCancelButton: true,
+        confirmButtonText: t('pwa.btn_install'),
+        cancelButtonText: t('pwa.btn_later'),
+        confirmButtonColor: '#28a745',
+        cancelButtonColor: '#555',
+        background: '#1e1e23',
+        color: '#ffffff'
+      }).then(async (result) => {
+        if (result.isConfirmed) {
+          e.prompt();
+          const choice = await e.userChoice;
+          if (choice.outcome !== 'accepted') snoozeOneDay();
+        } else {
+          snoozeOneDay();
+        }
+      });
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+
+    // iPhone / iPad Hinweis (Apple unterstützt keinen direkten Install-Button)
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    let iosTimer = null;
+
+    if (isIOS) {
+      iosTimer = setTimeout(() => {
+        Swal.fire({
+          title: t('pwa.title'),
+          html: t('pwa.text_ios'),
+          imageUrl: '/icon_mafia.png',
+          imageWidth: 80,
+          imageHeight: 80,
+          confirmButtonText: t('pwa.btn_later'),
+          confirmButtonColor: '#555',
+          background: '#1e1e23',
+          color: '#ffffff'
+        }).then(() => {
+          snoozeOneDay();
+        });
+      }, 1200);
+    }
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      if (iosTimer) clearTimeout(iosTimer);
+    };
+  }, []);
+
+
   useEffect(() => {
     if (me) {
       if (wasAlive.current === true && me.isAlive === false) {
