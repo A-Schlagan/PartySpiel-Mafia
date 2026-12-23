@@ -21,6 +21,21 @@ const NIGHT_PHASE_TIME_MS = 30000;
 app.use(cors());
 app.get('/ping', (req, res) => res.send('Game is alive!'));
 
+// Keep-Alive: hält den Render-Server noch 2 Stunden wach, nachdem der letzte Spieler weg ist
+const KEEP_AWAKE_MS = 2 * 60 * 60 * 1000;
+const SELF_URL = process.env.RENDER_EXTERNAL_URL; // setzt Render automatisch, lokal leer
+let lastActivity = 0;
+
+if (SELF_URL) {
+    setInterval(() => {
+        const now = Date.now();
+        if (io.engine.clientsCount > 0) lastActivity = now;
+        if (now - lastActivity < KEEP_AWAKE_MS) {
+            fetch(`${SELF_URL}/ping`).catch(err => console.log('Keep-Alive fehlgeschlagen:', err.message));
+        }
+    }, 5 * 60 * 1000);
+}
+
 let players = {};
 let hostSocketId = null;
 let settings = { mafiaCount: 1, hasDoctor: true, hasDetective: true, hasLady: false };
@@ -40,6 +55,8 @@ function logToHost(message, type = 'info') {
 }
 
 io.on('connection', (socket) => {
+    lastActivity = Date.now();
+    socket.on('disconnect', () => { lastActivity = Date.now(); });
 
     socket.on('joinGame', ({ playerId, name, isAdmin }) => {
         if (players[playerId]) {

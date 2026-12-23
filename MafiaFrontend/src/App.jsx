@@ -12,13 +12,19 @@ import NightPhase from './components/NightPhase';
 import DayPhase from './components/DayPhase';
 import AdminMenu from './components/AdminMenu';
 import LanguageSelector from './components/LanguageSelector';
+import ServerWakeOverlay from './components/ServerWakeOverlay';
 
 const SERVER_URL = "https://partyspiel-mafia.onrender.com";
 const CLIENT_URL = "https://party-spiel-mafia.vercel.app";
 
+// Weckt den Render-Server sofort beim Laden und hält ihn wach, solange das Spiel offen ist
+const pingServer = () => fetch(`${SERVER_URL}/ping`, { cache: 'no-store' }).catch(() => {});
+pingServer();
+
 function App() {
   const { t } = useTranslation();
   const [socket, setSocket] = useState(null);
+  const [serverReady, setServerReady] = useState(false);
   const [me, setMe] = useState(null);
   const [players, setPlayers] = useState([]);
   const [gamePhase, setGamePhase] = useState("LOBBY");
@@ -141,8 +147,21 @@ function App() {
   useEffect(() => {
     localStorage.setItem("mafia_pid", playerId.current);
     const newSocket = io(SERVER_URL, { transports: ['websocket'] });
+    // Manager-Event: bleibt erhalten, auch wenn unten socket.off('connect') läuft
+    newSocket.io.on('open', () => setServerReady(true));
     setSocket(newSocket);
     return () => newSocket.close();
+  }, []);
+
+  // Keep-Alive: Render schläft nach 15 Min ohne Anfragen ein
+  useEffect(() => {
+    const interval = setInterval(pingServer, 5 * 60 * 1000);
+    const onVisible = () => { if (document.visibilityState === 'visible') pingServer(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, []);
 
     // PWA Installations-Einladung (Android direkt, iOS als Hinweis, 1 Tag Pause bei "Später")
@@ -665,7 +684,7 @@ function App() {
 
   if (!me) return (
     <div className="login-container">
-      
+      {!serverReady && <ServerWakeOverlay />}
       <h1 className="mafia-title">{t('login.title')}</h1>
       <div className="input-group">
         <input id="nameInput" placeholder={t('login.name_placeholder')} className="login-input" />

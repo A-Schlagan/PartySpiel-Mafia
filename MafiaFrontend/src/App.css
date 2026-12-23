@@ -1413,3 +1413,33 @@ input:checked + .slider:before {
   color: white;
   box-shadow: 0 0 12px var(--c-mafia-glow);
 }
+/* Server-Aufwach-Anzeige (erscheint erst nach 1s, damit sie bei wachem Server nicht aufblitzt) */
+.server-wake-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.92);
+  color: white;
+  text-align: center;
+  font-size: 1.2rem;
+  opacity: 0;
+  animation: server-wake-show 0.3s 1s forwards;
+}
+
+.server-wake-spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid #333;
+  border-top-color: var(--c-mafia);
+  border-radius: 50%;
+  animation: server-wake-spin 1s linear infinite;
+}
+
+@keyframes server-wake-show { to { opacity: 1; } }
+@keyframes server-wake-spin { to { transform: rotate(360deg); } }
