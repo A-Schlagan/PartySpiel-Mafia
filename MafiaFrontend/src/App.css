@@ -315,7 +315,7 @@ h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
 .mirror-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 /* Loslassen: schnell zurueck. Druecken: in gut zwei Sekunden aus dem Nebel auftauchen */
 .mirror-role { opacity: 0; filter: blur(14px) brightness(.7); scale: 1.05; transition: opacity .45s ease, filter .45s ease, scale .45s ease; }
-.mirror.revealed .mirror-role { opacity: 1; filter: blur(0) brightness(1); scale: 1; transition: opacity 1.6s ease .55s, filter 2s ease .55s, scale 2.4s var(--ease) .4s; }
+.mirror.revealed .mirror-role { opacity: 1; filter: blur(0) brightness(1.18); scale: 1; transition: opacity 1.6s ease .55s, filter 2s ease .55s, scale 2.4s var(--ease) .4s; }
 .mirror-glass { position: absolute; left: 16%; top: 16.8%; width: 74%; height: 64%; border-radius: 50%; overflow: hidden; pointer-events: none; -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent); mask-image: radial-gradient(closest-side, #000 70%, transparent); }
 .mirror-glass i { position: absolute; inset: -30%; background-size: cover; opacity: .28; animation: swirl 26s linear infinite; }
 .mirror-glass i + i { opacity: .18; animation-duration: 19s; animation-direction: reverse; }
