@@ -1,5 +1,7 @@
 import React, { useState, useEffect, memo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Lines, Media } from '../design/Fx';
+import { roleArt, nightVideo, moon } from '../design/art';
 
 const TimerBar = memo(({ duration }) => (
     <div className="timer-container">
@@ -7,7 +9,7 @@ const TimerBar = memo(({ duration }) => (
     </div>
 ));
 
-export default function NightPhase({ socket, phase, me, players, duration }) {
+export default function NightPhase({ socket, phase, me, players, duration, cue }) {
     const { t } = useTranslation();
     const [mafiaVotes, setMafiaVotes] = useState({});
     const [hasActed, setHasActed] = useState(false);
@@ -62,130 +64,99 @@ export default function NightPhase({ socket, phase, me, players, duration }) {
         (phase === 'NIGHT_LADY' && me.role === 'Lady' && me.isAlive);
 
     if (phase === 'NIGHT_TRANSITION') {
+        const line = {
+            mafia_sleep_sound: 'mafia_sleep', doctor_sleep_sound: 'doctor_sleep',
+            detective_sleep_sound: 'detective_sleep', lady_sleep_sound: 'lady_sleep'
+        }[cue] || 'night_start';
         return (
-            <div className="eye-close-container">
-                <div className="eye-text">{t('night.transition_desc')}</div>
-                <div className="eye-icon">😴</div>
-                <div className="eye-text" style={{ fontSize: '3rem', color: '#ff0000' }}>{t('night.eyes_closed')}</div>
+            <div className="shut">
+                <Media video={nightVideo} poster={moon} parallax={false} className="backdrop" />
+                <div className="lid lid-top" /><div className="lid lid-bottom" />
+                <div className={line === 'night_start' ? 'band late' : 'band'} key={line}>
+                    <Lines lines={t(`cue.${line}`, { returnObjects: true })} className="display-l" delay={0.3} />
+                </div>
             </div>
         );
     }
 
+    const nameOf = (id) => players.find(pl => pl.playerId === id)?.name || t('night.unknown');
+
+    const ability = (kind, list) => (
+        <section className={`act act-${kind}`}>
+            <Media src={roleArt[kind]} parallax={false} className="act-art" />
+            <Lines lines={t(`night.${kind}_title`)} className="display-l" />
+            <p className="lead">{t(`night.${kind}_choose`)}</p>
+            {kind !== 'detective' && <p className="note">{t(`night.${kind}_desc`)}</p>}
+            {hasActed ? <div className="done fade-in">{t(`night.${kind}_done`)}</div> : (
+                <div className="targets">
+                    {list.map(p => (
+                        <button key={p.playerId} onClick={() => handleActionClick(p.playerId)}
+                            className={`target btn-${kind} ${localSelection === p.playerId ? 'selected' : ''}`}>
+                            <span className="p-name">{p.name}</span>
+                        </button>
+                    ))}
+                </div>
+            )}
+        </section>
+    );
+
     const renderContent = () => {
-        
+
         if (phase === 'NIGHT_MAFIA' && me.role === 'Mafia' && me.isAlive) {
             const otherMafias = players.filter(p => p.role === 'Mafia' && p.playerId !== me.playerId);
             return (
-                <div>
-                    <h2 style={{ color: 'red', textShadow: '0 0 10px black' }}>{t('night.mafia_title')}</h2>
+                <section className="act act-mafia">
+                    <Media src={roleArt.mafia} parallax={false} className="act-art" />
+                    <Lines lines={t('night.mafia_title').split(' ')} className="display-l blood" />
 
                     {otherMafias.length > 0 && (
-                        <div className="teammate-box">
-                            <span className="teammate-label">{t('night.mafia_partners')}:</span>
-                            <div>
-                                {otherMafias.map(p => (
-                                    <span key={p.playerId} className="teammate-badge">
-                                        😈 {p.name}
-                                    </span>
-                                ))}
-                            </div>
-                        </div>
+                        <p className="partners">
+                            <span className="meta">{t('night.mafia_partners')}</span>
+                            {otherMafias.map(p => <strong key={p.playerId}>{p.name}</strong>)}
+                        </p>
                     )}
 
-                    <p>{t('night.mafia_choose')}:</p>
-                    <div className="grid-container">
+                    <p className="lead">{t('night.mafia_choose')}</p>
+                    <div className="targets">
                         {players.filter(p => p.isAlive && p.role !== 'Mafia').map(p => {
-                            const voterIds = Object.keys(mafiaVotes).filter(vid => mafiaVotes[vid] === p.playerId);                    
+                            const voterIds = Object.keys(mafiaVotes).filter(vid => mafiaVotes[vid] === p.playerId);
                             const isMySelection = mafiaVotes[me.playerId] === p.playerId || localSelection === p.playerId;
-                            const voterNames = voterIds.map(vid => {
-                                const voter = players.find(pl => pl.playerId === vid);
-                                return voter ? voter.name : t('night.unknown');
-                            });
-                            
                             return (
                                 <button key={p.playerId} onClick={() => handleActionClick(p.playerId)}
-                                    className={`action-btn btn-mafia ${voterIds.length > 0 ? 'voted' : ''} ${isMySelection ? 'btn-selected-shine' : ''}`}
-                                    style={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }} 
-                                >
-                                    <span style={{ fontSize: '1.1rem', fontWeight: 'bold' }}>💀 {p.name}</span>
-                                    {voterNames.length > 0 && (
-                                        <div style={{ fontSize: '0.9rem', color: '#ff8a80', textAlign: 'right' }}>
-                                            <span style={{color: '#aaa', fontSize: '0.8rem', marginRight: '5px'}}>👈</span>
-                                            {voterNames.join(', ')}
-                                        </div>
-                                    )}
+                                    className={`target btn-mafia ${voterIds.length > 0 ? 'voted' : ''} ${isMySelection ? 'selected' : ''}`}>
+                                    <span className="p-name">{p.name}</span>
+                                    {voterIds.length > 0 && <span className="meta voters">{voterIds.map(nameOf).join(', ')}</span>}
                                 </button>
-                            )
+                            );
                         })}
                     </div>
-                </div>
+                </section>
             );
         }
 
         if (phase === 'NIGHT_DOCTOR' && me.role === 'Arzt' && me.isAlive) {
-            return (
-                <div>
-                    <h2 style={{ color: 'green' }}>{t('night.doctor_title')}</h2>
-                    <p>{t('night.doctor_choose')}</p>
-                    <p style={{ fontSize: '0.6rem', color: '#ccc' }}>({t('night.doctor_desc')})</p>
-                    {hasActed ? <div className="status-msg fade-in">{t('night.doctor_done')}</div> : (
-                        players.filter(p => p.isAlive).map(p => (
-                            <button key={p.playerId} onClick={() => handleActionClick(p.playerId)} 
-                                className={`action-btn btn-doctor ${localSelection === p.playerId ? 'btn-selected-shine' : ''}`}>
-                                ❤️ {p.name}
-                            </button>
-                        ))
-                    )}
-                </div>
-            )
+            return ability('doctor', players.filter(p => p.isAlive));
         }
 
         if (phase === 'NIGHT_DETECTIVE' && me.role === 'Detektiv' && me.isAlive) {
-            return (
-                <div>
-                    <h2 style={{ color: 'blue' }}>{t('night.detective_title')}</h2>
-                    <p>{t('night.detective_choose')}</p>
-                    {hasActed ? <div className="status-msg fade-in">{t('night.detective_done')}</div> : (
-                        players.filter(p => p.isAlive && p.playerId !== me.playerId).map(p => (
-                            <button key={p.playerId} onClick={() => handleActionClick(p.playerId)} 
-                                className={`action-btn btn-detective ${localSelection === p.playerId ? 'btn-selected-shine' : ''}`}>
-                                🔍 {p.name}
-                            </button>
-                        ))
-                    )}
-                </div>
-            )
+            return ability('detective', players.filter(p => p.isAlive && p.playerId !== me.playerId));
         }
 
         if (phase === 'NIGHT_LADY' && me.role === 'Lady' && me.isAlive) {
-            return (
-                <div>
-                    <h2 style={{ color: '#9c27b0' }}>{t('night.lady_title')}</h2>
-                    <p>{t('night.lady_choose')}</p>
-                    <p style={{ fontSize: '0.6rem', color: '#ccc' }}>({t('night.lady_desc')})</p>
-                    {hasActed ? <div className="status-msg fade-in">{t('night.lady_done')}</div> : (
-                        players.filter(p => p.isAlive && p.playerId !== me.playerId).map(p => (
-                            <button key={p.playerId} onClick={() => handleActionClick(p.playerId)} 
-                                className={`action-btn btn-lady ${localSelection === p.playerId ? 'btn-selected-shine' : ''}`}>
-                                💋 {p.name}
-                            </button>
-                        ))
-                    )}
-                </div>
-            )
+            return ability('lady', players.filter(p => p.isAlive && p.playerId !== me.playerId));
         }
 
         return (
-            <div className="eye-close-container">
-                <h2>{t('night.sleep_title')}</h2>
-                <div className="eye-icon" style={{ animation: 'none', fontSize: '60px' }}>🌙</div>
-                <p>🌙 {t('night.sleeping')}</p>
+            <div className="sleep">
+                <Media video={nightVideo} poster={moon} parallax={false} className="backdrop" />
+                <Lines lines={t('night.sleep_title')} className="display-xl" />
+                <p className="lead">{t('night.sleeping')}</p>
             </div>
         );
     };
 
     return (
-        <div>
+        <div className="night">
             {isActive && <TimerBar key={phase} duration={duration} />}
             {renderContent()}
         </div>

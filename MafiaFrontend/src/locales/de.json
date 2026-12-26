@@ -4,24 +4,25 @@
     "name_placeholder": "Dein Name",
     "join": "Beitreten",
     "open_lobby": "Lobby öffnen",
-    "as_host": "Als Spielleiter starten? 👑",
-    "laptop_host": "🖥️ Laptop Host (Nur Anzeige)",
+    "as_host": "Als Spielleiter starten?",
+    "laptop_host": "Laptop Host (Nur Anzeige)",
     "host_warning": "Nur für SPIELLEITER (NOTEBOOK)!!!"
   },
   "lobby": {
     "waiting": "Warte auf Spielstart...",
-    "host_area": "👑 SPIELLEITER BEREICH",
+    "host_area": "SPIELLEITER BEREICH",
     "mafia_count": "Anzahl Mafia",
     "doctor": "Arzt",
     "detective": "Detektiv",
     "lady": "Lady",
-    "start_game": "▶ SPIEL STARTEN",
+    "start_game": "SPIEL STARTEN",
     "waiting_room": "WARTEZIMMER",
     "players_ready": "{{count}} Spieler bereit"
   },
   "role_card": {
     "title": "DEINE ROLLE",
-    "hold_prompt": "hier gedrückt halten!"
+    "hold_prompt": "Gedrückt halten",
+    "your_role": "Deine Rolle"
   },
   "night": {
     "transition_desc": "Die Nacht bricht ein!",
@@ -36,20 +37,20 @@
     "doctor_done": "Gute Arbeit Doc!",
     "detective_title": "DETEKTIV",
     "detective_choose": "Eine Person darfst du prüfen!",
-    "detective_done": "🕵️‍♂️ Jetzt weißt du es... Und dieses Wissen könnte dein letztes sein.",
-    "detective_result_mafia": "MAFIA! 😈",
-    "detective_result_citizen": "Bürger. 😇",
+    "detective_done": "Jetzt weißt du es... Und dieses Wissen könnte dein letztes sein.",
+    "detective_result_mafia": "MAFIA!",
+    "detective_result_citizen": "Bürger.",
     "lady_title": "LADY",
     "lady_choose": "Wen möchtest du besuchen?",
     "lady_desc": "Derjenige wird HEUTE NACHT geschützt. Wirst DU getötet, sterbt ihr BEIDE",
-    "lady_done": "💋 Eine heiße Nacht...",
+    "lady_done": "Eine heiße Nacht...",
     "sleep_title": "NACHT",
     "sleeping": "Du schläfst..."
   },
   "day": {
-    "title_discuss": "DISKUSSION 🗣️",
-    "title_vote": "ABSTIMMUNG 🗳️",
-    "title_report": "BERICHT 📢",
+    "title_discuss": "DISKUSSION",
+    "title_vote": "ABSTIMMUNG",
+    "title_report": "BERICHT",
     "announcement": "Es geht weiter...",
     "opener_label": "Das erste Wort geht heute an:",
     "tie_title": "STICHWAHL!",
@@ -58,7 +59,7 @@
     "vote_prompt": "Wähle jemanden zum Hängen:",
     "unknown": "Unbekannt",
     "votes_against_me": "Gegen DICH haben gestimmt:",
-    "no_votes": "😎 Noch niemand...",
+    "no_votes": "Noch niemand...",
     "vote_confirmed": "Stimme abgegeben."
   },
   "admin": {
@@ -78,13 +79,13 @@
   },
   "app": {
     "sun_down": "Die Sonne geht runter...",
-    "ready_first_night": "Bereit für die erste Nacht!",
+    "ready_first_night": "Bereit für die Nacht",
     "waiting_others": "WARTE AUF ANDERE...",
     "ready_night": "BEREIT FÜR DIE NACHT",
     "game_over": "GAME OVER",
     "mafia_wins": "DIE MAFIA GEWINNT",
     "citizens_wins": "DIE BÜRGER GEWINNEN",
-    "you_are_dead": "DU BIST TOT",
+    "you_are_dead": "Du bist tot",
     "wait_for_end": "Warte auf das Ende des Spiels."
   },
   "roles": {
@@ -147,23 +148,105 @@
     "no_result_title": "Kein Ergebnis",
     "no_votes_death": "Niemand hatte genug Stimmen. Alle überleben.",
     "tie_again_death": "Wieder Gleichstand! Niemand wird gehängt.",
-    "village_win_announcement": "🏆 Das Dorf hat gewonnen!",
-    "mafia_win_announcement": "😈 Die Mafia hat gewonnen!",
+    "village_win_announcement": "Das Dorf hat gewonnen!",
+    "mafia_win_announcement": "Die Mafia hat gewonnen!",
     "vote_prompt_announcement": "Die Abstimmung beginnt!",
     "all_voted": "Alle haben abgestimmt!",
-    "discussion_started": "🎤 {{val1}} eröffnet die Diskussion!",
-    "hung_announcement": "⚖️ {{val1}} wurde gehängt ({{val2}} Stimmen)!",
-    "tie_announcement": "⚖️ Stichwahl zwischen {{val1}} Spielern!",
+    "discussion_started": "{{val1}} eröffnet die Diskussion!",
+    "hung_announcement": "{{val1}} wurde gehängt ({{val2}} Stimmen)!",
+    "tie_announcement": "Stichwahl zwischen {{val1}} Spielern!",
     "someone_died": "Jemand hat diese Nacht nicht überlebt...",
     "nobody_died": "Aber zum Glück ist niemand gestorben!",
     "no_shots": "Die Nacht verlief ruhig, niemand wurde angegriffen."
   },
-    "pwa": {
+  "pwa": {
     "title": "Als App installieren?",
     "text_android": "Starte MAFIA direkt vom Startbildschirm im echten Vollbildmodus.",
-    "text_ios": "Für den Vollbildmodus tippe unten auf <b>Teilen</b> (⬆️) und dann auf <b>„Zum Home-Bildschirm“</b>.",
+    "text_ios": "Für den Vollbildmodus tippe unten auf <b>Teilen</b> () und dann auf <b>„Zum Home-Bildschirm“</b>.",
     "btn_install": "Installieren",
     "btn_later": "Später"
+  },
+  "ui": {
+    "menu": "Menü",
+    "online": "Server verbunden",
+    "waking": "Server wacht auf",
+    "enter": "Spiel betreten",
+    "sound_on": "Ton am Handy einschalten",
+    "skip": "Überspringen"
+  },
+  "phases": {
+    "LOBBY": "Lobby",
+    "ROLE_REVEAL": "Rollen",
+    "READY_CHECK": "Dämmerung",
+    "NIGHT_TRANSITION": "Augen zu",
+    "NIGHT_MAFIA": "Mafia",
+    "NIGHT_DOCTOR": "Arzt",
+    "NIGHT_DETECTIVE": "Detektiv",
+    "NIGHT_LADY": "Lady",
+    "DAY_ANNOUNCE": "Morgen",
+    "DAY_DISCUSS": "Diskussion",
+    "DAY_VOTE": "Abstimmung",
+    "DAY_TIEBREAKER": "Stichwahl",
+    "GAME_OVER": "Ende"
+  },
+  "showcase": {
+    "headline": [
+      "Jede Nacht",
+      "stirbt jemand.",
+      "Wer lügt?"
+    ],
+    "intro": "Ein Handy pro Person. Der Server moderiert, ihr verdächtigt euch.",
+    "roles_title": "Die Rollen",
+    "order_title": [
+      "So läuft",
+      "eine Nacht"
+    ],
+    "order": [
+      "Alle schließen die Augen.",
+      "Die Mafia wählt ein Opfer.",
+      "Arzt, Detektiv und Lady handeln nacheinander.",
+      "Am Morgen wird diskutiert und abgestimmt."
+    ],
+    "mafia_name": "Mafia",
+    "mafia_text": "Wählt jede Nacht gemeinsam ein Opfer und bleibt tagsüber unerkannt.",
+    "detective_name": "Detektiv",
+    "detective_text": "Prüft jede Nacht eine Person: Mafia oder Bürger.",
+    "doctor_name": "Arzt",
+    "doctor_text": "Schützt jede Nacht eine Person vor dem Tod.",
+    "lady_name": "Lady",
+    "lady_text": "Schützt, wen sie besucht. Stirbt sie, stirbt auch ihr Besuch.",
+    "citizen_name": "Bürger",
+    "citizen_text": "Hat nur eine Stimme und den eigenen Verdacht."
+  },
+  "file": {
+    "name_short": "Name",
+    "number": "Akte Nr. 1947",
+    "secret": "Geheim",
+    "name": "Name des Verdächtigen"
+  },
+  "cue": {
+    "night_start": [
+      "Es wird",
+      "Nacht.",
+      "Augen",
+      "zu"
+    ],
+    "mafia_sleep": [
+      "Die Mafia",
+      "schläft ein"
+    ],
+    "doctor_sleep": [
+      "Der Arzt",
+      "schläft ein"
+    ],
+    "detective_sleep": [
+      "Der Detektiv",
+      "schläft ein"
+    ],
+    "lady_sleep": [
+      "Die Lady",
+      "schläft ein"
+    ],
+    "morning": "Die Stadt erwacht"
   }
-
 }

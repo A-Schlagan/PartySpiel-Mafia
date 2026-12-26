@@ -55,7 +55,7 @@ export default function AdminMenu({ socket, isAdmin, onLogout }) {
     return (
         <div className="admin-menu-container">
             <button onClick={toggleMenu} className="btn-menu-trigger">
-                {isAdmin ? '⚙️' : '❌'}
+                {t('ui.menu')}
             </button>
 
             {/* ausklappbares Menü */}
@@ -67,17 +67,17 @@ export default function AdminMenu({ socket, isAdmin, onLogout }) {
                             <>
                                 <div className="menu-label">{t('admin.zone_label')}</div>
                                 <button onClick={() => handleAction('reset')} className="menu-item btn-reset">
-                                    🔄 {t('admin.btn_reset')}
+                                    {t('admin.btn_reset')}
                                 </button>
                                 <button onClick={() => handleAction('kick')} className="menu-item btn-kick">
-                                    ⚠️ {t('admin.btn_kick')}
+                                    {t('admin.btn_kick')}
                                 </button>
                                 <hr className="menu-divider" />
                             </>
                         )}
 
                         <button onClick={onLogout} className="menu-item btn-logout-text">
-                            🚪 {t('admin.btn_logout')}
+                            {t('admin.btn_logout')}
                         </button>
                     </div>
                 </>

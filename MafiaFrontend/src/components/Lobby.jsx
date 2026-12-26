@@ -1,68 +1,74 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Magnetic } from '../design/Fx';
+import { flightVideo } from '../design/art';
+import { preload, play } from '../design/audio';
 
 export default function Lobby({ socket, players, isHost }) {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+
+    // Film und Ansagen schon im Wartezimmer laden
+    useEffect(() => { fetch(flightVideo).catch(() => {}); preload(i18n.language); }, [i18n.language]);
     const [mafiaCount, setMafiaCount] = useState(1);
     const [hasDoc, setHasDoc] = useState(true);
     const [hasDet, setHasDet] = useState(true);
     const [hasLady, setHasLady] = useState(false);
 
     const startGame = () => {
+        play('fx/stamp');
         socket.emit('setupGame', { mafiaCount, hasDoctor: hasDoc, hasDetective: hasDet, hasLady });
     };
+
+    const toggles = [
+        ['doctor', hasDoc, setHasDoc],
+        ['detective', hasDet, setHasDet],
+        ['lady', hasLady, setHasLady]
+    ];
 
     return (
         <div className="lobby-wrapper">
             {isHost && (
-                <div className="lobby-host-grid">
-                    <div className="lobby-row">
-                        <label>{t('lobby.mafia_count')}:</label>
-                        <input 
-                            type="number" 
-                            value={mafiaCount} 
-                            onChange={e => setMafiaCount(Number(e.target.value))} 
-                            min="1" 
-                            className="lobby-input-num"
-                        />
-                    </div>
-                    
-                    <div className="lobby-toggles">
-                        <label className={`toggle-btn ${hasDoc ? 'active' : ''}`}>
-                            <input type="checkbox" checked={hasDoc} onChange={e => setHasDoc(e.target.checked)} hidden />
-                            {hasDoc ? '🟢' : '?'} {t('lobby.doctor')}
-                        </label>
-                        
-                        <label className={`toggle-btn ${hasDet ? 'active' : ''}`}>
-                            <input type="checkbox" checked={hasDet} onChange={e => setHasDet(e.target.checked)} hidden />
-                            {hasDet ? '🟢' : '?'} {t('lobby.detective')}
-                        </label>
-
-                        <label className={`toggle-btn ${hasLady ? 'active' : ''}`}>
-                            <input type="checkbox" checked={hasLady} onChange={e => setHasLady(e.target.checked)} hidden />
-                            {hasLady ? '🟢' : '?'} {t('lobby.lady')}
-                        </label>
+                <div className="lobby-host">
+                    <div className="set-row">
+                        <label htmlFor="mafiaCount">{t('lobby.mafia_count')}</label>
+                        <div className="stepper">
+                            <button type="button" aria-label="-" onClick={() => setMafiaCount(Math.max(1, mafiaCount - 1))}>−</button>
+                            <input
+                                id="mafiaCount"
+                                type="number"
+                                value={mafiaCount}
+                                onChange={e => setMafiaCount(Number(e.target.value))}
+                                min="1"
+                            />
+                            <button type="button" aria-label="+" onClick={() => setMafiaCount(mafiaCount + 1)}>+</button>
+                        </div>
                     </div>
 
-                    <button onClick={startGame} className="btn-start-game neon-pulse">
-                        {t('lobby.start_game')}
-                    </button>
-                    
-                    <hr className="menu-divider" style={{margin: '25px 0', borderColor: '#333'}} />
+                    {toggles.map(([key, value, set]) => (
+                        <label key={key} className="set-row">
+                            <span>{t(`lobby.${key}`)}</span>
+                            <input type="checkbox" className="switch" checked={value} onChange={e => set(e.target.checked)} />
+                        </label>
+                    ))}
+
+                    <Magnetic>
+                        <button onClick={startGame} className="btn-primary btn-start-game">{t('lobby.start_game')}</button>
+                    </Magnetic>
                 </div>
             )}
 
-            <div className="player-list-container">
-                <h3 style={{marginTop: 0, textAlign: 'center', fontSize: '1rem', color: '#888'}}>
-                    {t('lobby.waiting_room')}
-                </h3>
-                <p className="player-count">{t('lobby.players_ready', { count: players.length })}</p>
-                <ul style={{ listStyle: 'none', padding: 0 }}>
-                    {players.map(p => (
-                        <li key={p.playerId} className="player-list-item">
+            <div className="roster">
+                <div className="roster-head">
+                    <h3>{t('lobby.waiting_room')}</h3>
+                    <span className="meta">{t('lobby.players_ready', { count: players.length })}</span>
+                </div>
+                <ul>
+                    {players.map((p, i) => (
+                        <li key={p.playerId}>
+                            <span className="meta">{String(i + 1).padStart(2, '0')}</span>
                             <span className="p-name">{p.name}</span>
-                            {p.role !== 'Spectator' && p.role !== 'Noch nicht verteilt' && <span className="p-ready">✅</span>}
-                            {p.isHost &&(<span style={{fontSize: '1.2rem', marginLeft: '6px'}} title="Spielleiter">👑</span>)}
+                            {p.role !== 'Spectator' && p.role !== 'Noch nicht verteilt' && <span className="meta p-ready">✓</span>}
+                            {p.isHost && <span className="meta p-host">{t('roles.spielleiter')}</span>}
                         </li>
                     ))}
                 </ul>

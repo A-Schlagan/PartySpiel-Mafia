@@ -1,18 +1,27 @@
-/* index.css */
+@import '@fontsource/sofia-sans-extra-condensed/800.css';
+@import '@fontsource/sofia-sans-extra-condensed/900.css';
+@import '@fontsource/sofia-sans/400.css';
+@import '@fontsource/sofia-sans/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/600.css';
 
 :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
+  --ink: #080808;
+  --bone: #EAEAE5;
+  --ash: #8d8d87;
+  --line: rgba(255, 255, 255, .08);
+  --line-2: rgba(255, 255, 255, .22);
+  --blood: #c8291c;
+  --display: 'Sofia Sans Extra Condensed', sans-serif;
+  --text: 'Sofia Sans', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  --pad: clamp(20px, 5vw, 56px);
+  color-scheme: dark;
+  font: 400 17px/1.45 var(--text);
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
-
-body {
-  margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
-}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--ink); color: var(--bone); }
+body { min-width: 320px; overflow-x: clip; }

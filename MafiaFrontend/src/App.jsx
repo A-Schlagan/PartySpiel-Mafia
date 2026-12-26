@@ -7,12 +7,19 @@ import './App.css';
 import { useTranslation } from 'react-i18next';
 
 import Lobby from './components/Lobby';
-import RoleCard from './components/RoleCard';
+import RoleReveal from './components/RoleReveal';
 import NightPhase from './components/NightPhase';
 import DayPhase from './components/DayPhase';
 import AdminMenu from './components/AdminMenu';
 import LanguageSelector from './components/LanguageSelector';
 import ServerWakeOverlay from './components/ServerWakeOverlay';
+import { Atmosphere, Lines, Magnetic, Media } from './design/Fx';
+import Showcase from './design/Showcase';
+import { Film, DeathScreen } from './design/Film';
+import { play, playServerSound, prime } from './design/audio';
+import { moon, dossier, gate, nightVideo, introVideo, introPoster, mafiaWinVideo, mafiaWinPoster, townWinVideo, townWinPoster } from './design/art';
+
+const introSeen = () => { try { return !!sessionStorage.getItem('mafia_intro'); } catch { return false; } };
 
 const SERVER_URL = "https://partyspiel-mafia.onrender.com";
 const CLIENT_URL = "https://party-spiel-mafia.vercel.app";
@@ -22,7 +29,7 @@ const pingServer = () => fetch(`${SERVER_URL}/ping`, { cache: 'no-store' }).catc
 pingServer();
 
 function App() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [socket, setSocket] = useState(null);
   const [serverReady, setServerReady] = useState(false);
   const [me, setMe] = useState(null);
@@ -46,6 +53,22 @@ function App() {
   const [showGameOverOverlay, setShowGameOverOverlay] = useState(false);
   const [wantsAdmin, setWantsAdmin] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [intro, setIntro] = useState(() => (introSeen() ? 'done' : 'gate'));
+  const [nightCue, setNightCue] = useState('night_start_sound');
+
+  const endIntro = () => {
+    try { sessionStorage.setItem('mafia_intro', '1'); } catch { /* ohne Speicher */ }
+    setIntro('done');
+  };
+
+  // Intro-Ton schon am Eingang laden, damit er mit dem Film startet
+  useEffect(() => { if (intro === 'gate') prime('fx/intro'); }, []);
+
+  // Abschlussmusik und Ansage zum Sieger
+  useEffect(() => {
+    if (gamePhase !== 'GAME_OVER' || !winner) return;
+    play(`${i18n.language?.startsWith('ru') ? 'ru' : 'de'}/${winner === 'MAFIA' ? 'mafia_wins' : 'town_wins'}`, 'voice');
+  }, [gamePhase, winner]);
 
   const playerId = useRef(localStorage.getItem("mafia_pid") || uuidv4());
   const wasAlive = useRef(true);
@@ -82,26 +105,7 @@ function App() {
     if (navigator.vibrate) navigator.vibrate(pattern);
   };
 
-  const playSound = (soundKey) => {
-    const soundMap = {
-      'morning': 'morning_rooster.wav',
-      'gunshoot': 'gunshoot.mp3',
-      'night_start_sound': 'night_start.mp3',
-      'mafia_wake': 'mafia_wake.mp3',
-      'mafia_sleep_sound': 'mafia_sleep.mp3',
-      'doctor_wake': 'doctor_wake.mp3',
-      'doctor_sleep_sound': 'doc_sleep.mp3',
-      'detective_wake': 'detective_wake.mp3',
-      'detective_sleep_sound': 'det_sleep.mp3',
-      'lady_wake_sound': 'lady_wake.mp3',
-      'lady_sleep_sound': 'lady_sleep.mp3',
-      'game_over': 'game_over.mp3'
-    };
-
-    const fileName = soundMap[soundKey] || `${soundKey}.mp3`;
-    const audio = new Audio(`/sounds/${fileName}`);
-    audio.play().catch(e => console.log("Audio Autoplay blockiert:", e));
-  };
+  const playSound = (soundKey) => playServerSound(soundKey, i18n.language);
 
   const logout = () => {
     if (socket) {
@@ -370,7 +374,7 @@ function App() {
         }
       });
 
-      socket.on('nightAnnouncement', ({ sound }) => { if (sound) playSound(sound); });
+      socket.on('nightAnnouncement', ({ sound }) => { if (sound) { playSound(sound); setNightCue(sound); } });
 
       socket.on('dayAnnouncement', ({ title, text }) => {
         const iAmHost = playerId.current === 'host' || isHostConsole;
@@ -517,37 +521,32 @@ function App() {
 
     return (
       <div className="host-container">
-        <div className="host-header" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr 1fr', gap: '20px' }}>
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            <h1 style={{ fontSize: '1.2rem', margin: 0 }}>🕵️ {t('host_console.master_control')}</h1>
+        <Atmosphere />
+        <header className="host-header">
+          <div className="host-title">
+            <span className="meta">{t('host_console.master_control')}</span>
+            <Lines key={gamePhase + i18n.language} as="h1" lines={t(`phases.${gamePhase}`)} className="display-l" />
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
-            <div className="current-phase-badge" style={{ marginBottom: '5px', width: '100%', textAlign: 'center' }}>
-              {gamePhase}
-            </div>
-            {totalTime > 0 ? (
-              <div style={{ width: '100%', background: '#333', borderRadius: '4px', position: 'relative', height: '30px', overflow: 'hidden' }}>
-                <div className="host-timer-fill" style={{ width: `${progressPercent}%` }}></div>
-                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', fontWeight: 'bold', textShadow: '0 0 2px black', color: 'white' }}>
-                  ⏱️ {Math.ceil(timeLeft)}s
-                </div>
-              </div>
-            ) : (
-              <div style={{ color: '#666', fontStyle: 'italic', fontSize: '0.9rem' }}>-- {t('host_console.no_time_limit')} --</div>
-            )}
+          <div className="host-clock">
+            {totalTime > 0
+              ? <strong>{Math.ceil(timeLeft)}<small>s</small></strong>
+              : <span className="meta">{t('host_console.no_time_limit')}</span>}
           </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
+          <div className="host-skip">
             {gamePhase !== 'LOBBY' && (
-              <button onClick={() => socket.emit('forcePhaseNext')} className="btn-emergency">
-                ⏩ {t('host_console.skip')}
-              </button>
+              <Magnetic>
+                <button onClick={() => socket.emit('forcePhaseNext')} className="btn-ghost btn-emergency">
+                  {t('host_console.skip')}
+                </button>
+              </Magnetic>
             )}
           </div>
-        </div>
+          <div className="host-timer"><i style={{ width: `${progressPercent}%` }} /></div>
+        </header>
 
         <div className="host-grid">
           <div className="host-panel host-controls">
-            <h3>🕹️ {t('host_console.options')}</h3>
+            <h3>{t('host_console.options')}</h3>
             {gamePhase === 'LOBBY' && (
               <>
                 <Lobby socket={socket} players={players} isHost={true} />
@@ -559,17 +558,17 @@ function App() {
             )}
 
             {gamePhase === 'GAME_OVER' && (
-              <div style={{ textAlign: 'center', padding: '20px', background: '#444', borderRadius: '8px', marginBottom: '20px' }}>
-                <h2 style={{ color: '#fff', margin: '0 0 10px 0' }}>{t('host_console.game_over_title')}</h2>
-                <p style={{ color: '#ccc' }}>{t('host_console.game_over_desc')}</p>
-                <button onClick={() => handleHostAction(t('host_console.new_game_q'), t('host_console.new_game_text'), () => socket.emit('resetGame'))} className="btn-big-action neon-pulse" style={{ width: '100%', background: '#28a745', fontSize: '1.2rem', padding: '15px' }}>
-                  🔄 {t('host_console.start_new_game')}
+              <div className="host-over">
+                <h2>{t('host_console.game_over_title')}</h2>
+                <p>{t('host_console.game_over_desc')}</p>
+                <button onClick={() => handleHostAction(t('host_console.new_game_q'), t('host_console.new_game_text'), () => socket.emit('resetGame'))} className="btn-primary">
+                  {t('host_console.start_new_game')}
                 </button>
               </div>
             )}
 
             {gamePhase !== 'LOBBY' && gamePhase !== 'GAME_OVER' && (
-              <div style={{ padding: '10px', textAlign: 'center', color: '#888' }}>
+              <div className="host-running">
                 {t('host_console.game_running')} <br />
                 <small>{t('host_console.game_running_sub')}</small>
               </div>
@@ -579,46 +578,46 @@ function App() {
               <p>{t('host_console.session_mgmt')}:</p>
               <div className="danger-buttons">
                 <button onClick={() => handleHostAction(t('admin.reset_title'), t('admin.reset_text'), () => socket.emit('resetGame'))} className="btn-restart">
-                  🔄 {t('admin.btn_reset')}
+                  {t('admin.btn_reset')}
                 </button>
                 <button onClick={() => handleHostAction(t('admin.kick_title'), t('admin.kick_text'), () => socket.emit('kickAll'), '#ff0000')} className="btn-kick">
-                  ⚠️ {t('admin.btn_kick')}
+                  {t('admin.btn_kick')}
                 </button>
               </div>
             </div>
           </div>
 
           <div className="host-panel host-live-info">
-            <h3>📊 {t('host_console.live_status')}</h3>
+            <h3>{t('host_console.live_status')}</h3>
             {gamePhase.startsWith('NIGHT') && (
               <div className="info-box night-box">
-                <h4>🌙 {t('host_console.night_actions')}</h4>
+                <h4>{t('host_console.night_actions')}</h4>
                 <div>
                   <strong>{t('host_console.mafia_votes')}:</strong>
                   <ul className="mini-list">
                     {Object.entries(hostNightData.mafiaVotes).map(([voterId, targetId]) => (
                       <li key={voterId}>
-                        {getName(voterId)} 🔪 {t('host_console.wants_to_kill')}: <span style={{ color: 'red' }}>{getName(targetId)}</span>
+                        {getName(voterId)} {t('host_console.wants_to_kill')}: <span className="blood">{getName(targetId)}</span>
                       </li>
                     ))}
                     {Object.keys(hostNightData.mafiaVotes).length === 0 && <li>{t('host_console.no_votes_yet')}</li>}
                   </ul>
                 </div>
-                <div style={{ marginTop: 10 }}><br />
-                  <strong>{t('roles.doctor')}:</strong><br />- {hostNightData.docTarget ? `${t('host_console.protects')} ${getName(hostNightData.docTarget)}` : t('host_console.sleeping_thinking')}
+                <div>
+                  <strong>{t('roles.doctor')}:</strong><br />{hostNightData.docTarget ? `${t('host_console.protects')} ${getName(hostNightData.docTarget)}` : t('host_console.sleeping_thinking')}
                 </div>
-                <div><br />
-                  <strong>{t('roles.detective')}:</strong><br />- {hostNightData.detTarget ? `${t('host_console.checks')} ${getName(hostNightData.detTarget)}` : t('host_console.sleeping_thinking')}
+                <div>
+                  <strong>{t('roles.detective')}:</strong><br />{hostNightData.detTarget ? `${t('host_console.checks')} ${getName(hostNightData.detTarget)}` : t('host_console.sleeping_thinking')}
                 </div>
-                <div><br />
-                  <strong>{t('roles.lady')}:</strong><br />- {hostNightData.ladyTarget ? `${t('host_console.visits')} ${getName(hostNightData.ladyTarget)}` : t('host_console.sleeping_thinking')}
+                <div>
+                  <strong>{t('roles.lady')}:</strong><br />{hostNightData.ladyTarget ? `${t('host_console.visits')} ${getName(hostNightData.ladyTarget)}` : t('host_console.sleeping_thinking')}
                 </div>
               </div>
             )}
 
             {(gamePhase.startsWith('DAY') || gamePhase === 'DAY_VOTE') && (
               <div className="info-box day-box">
-                <h4>☀️ {t('host_console.day_actions')}</h4>
+                <h4>{t('host_console.day_actions')}</h4>
                 <p>{t('host_console.votes_cast')}: {Object.keys(currentVotes).length} / {players.filter(p => p.isAlive && p.playerId !== 'host').length}</p>
                 <div className="vote-tally">
                   {(() => {
@@ -637,22 +636,22 @@ function App() {
           </div>
 
           <div className="host-panel host-log">
-            <h3>📜 {t('host_console.chronicle')}</h3>
+            <h3>{t('host_console.chronicle')}</h3>
             <div className="log-container">
-              {gameLog.length === 0 && <p style={{ color: '#999' }}>{t('host_console.log_empty')}</p>}
+              {gameLog.length === 0 && <p className="muted">{t('host_console.log_empty')}</p>}
               {gameLog.map((entry, i) => (
                 <div key={i} className={`log-entry type-${entry.type}`}>
                   <span className="log-time">[{entry.time}]</span>
-                  <span className="log-msg" style={{ whiteSpace: 'pre-wrap' }}>{entry.msg}</span>
+                  <span className="log-msg">{entry.msg}</span>
                 </div>
               ))}
             </div>
           </div>
 
           <div className="host-panel host-players">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #555', marginBottom: '10px', paddingBottom: '5px' }}>
-              <h3 style={{ margin: 0, border: 'none', padding: 0 }}>👥 {t('host_console.players_count', { count: players.length })}</h3>
-              <button onClick={() => setShowRoles(!showRoles)} style={{ background: 'transparent', border: '1px solid #666', color: showRoles ? '#ff4444' : '#888', padding: '2px 8px', fontSize: '0.8rem', cursor: 'pointer' }}>
+            <div className="panel-head">
+              <h3>{t('host_console.players_count', { count: players.length })}</h3>
+              <button onClick={() => setShowRoles(!showRoles)} className={`btn-small ${showRoles ? 'on' : ''}`}>
                 {showRoles ? t('host_console.hide') : t('host_console.show')}
               </button>
             </div>
@@ -667,7 +666,7 @@ function App() {
                     let roleDisplay = showRoles ? <span className={`role-badge badge-${p.role.toLowerCase()}`}>{getTranslatedRole(p.role)}</span> : <span className="role-badge badge-spoiler">???</span>;
                     return (
                       <tr key={p.playerId} className={p.isAlive ? 'row-alive' : 'row-dead'}>
-                        <td style={{ fontWeight: 'bold' }}>{p.name}</td>
+                        <td>{p.name}</td>
                         <td>{roleDisplay}</td>
                         <td>{p.isAlive ? ((hasVoted || isMafiaVoter) ? t('host_console.status_ready') : t('host_console.status_thinking')) : t('host_console.status_dead')}</td>
                       </tr>
@@ -682,113 +681,138 @@ function App() {
     );
   }
 
-  if (!me) return (
-    <div className="login-container">
-      {!serverReady && <ServerWakeOverlay />}
-      <h1 className="mafia-title">{t('login.title')}</h1>
-      <div className="input-group">
-        <input id="nameInput" placeholder={t('login.name_placeholder')} className="login-input" />
-        <LanguageSelector />
-        <button className="btn-login" onClick={handleLogin} style={wantsAdmin ? { background: '#ffd700', color: 'black', boxShadow: '0 0 20px #ffd700' } : {}}>
-          {wantsAdmin ? t('login.open_lobby') : t('login.join')}
-        </button>
+  if (!me && intro === 'gate') return (
+    <div className="gate">
+      <Atmosphere />
+      <Media src={gate} parallax={false} className="backdrop ken" />
+      <video src={introVideo} preload="auto" muted playsInline hidden />
+      <header className="topbar"><span /><LanguageSelector /></header>
+      <div className="gate-body">
+        <Lines key={i18n.language} as="h1" lines={t('login.title')} className="wordmark" />
+        <Magnetic>
+          <button className="btn-primary" onClick={() => setIntro('film')}>{t('ui.enter')}</button>
+        </Magnetic>
+        <p className="meta">{t('ui.sound_on')}</p>
       </div>
+    </div>
+  );
 
-      <div className="host-footer" style={{ width: '100%', maxWidth: '350px', display: 'flex', flexDirection: 'column', gap: '15px' }}>
-        <label className="admin-toggle-container" style={{ margin: 0 }}>
-          <span>{t('login.as_host')}</span>
-          <div className="toggle-switch">
-            <input type="checkbox" checked={wantsAdmin} onChange={(e) => setWantsAdmin(e.target.checked)} />
-            <span className="slider round"></span>
-          </div>
-        </label>
-        <button className="btn-host-login" onClick={() => {
-          socket.emit('registerHost');
-          playerId.current = 'host';
-          setMe({ name: t('roles.spielleiter'), role: "Spectator", playerId: "host", isAlive: true });
-          setIsHostConsole(true);
-        }}>
-          {t('login.laptop_host')}
-        </button>
-        <p className="host-warning" style={{ margin: 0 }}>{t('login.host_warning')}</p>
-      </div>
+  if (!me && intro === 'film') return (
+    <><Atmosphere /><Film src={introVideo} poster={introPoster} audio="fx/intro" skip={t('ui.skip')} onDone={endIntro} /></>
+  );
+
+  if (!me) return (
+    <div className="landing">
+      <Atmosphere />
+      {!serverReady && <ServerWakeOverlay />}
+      <section className="desk">
+        <div className="stage">
+          <img className="stage-art" src={dossier} alt="" draggable="false" />
+          <form className="dossier" onSubmit={(e) => { e.preventDefault(); play('fx/stamp'); handleLogin(); }}>
+            <label className="d-label" htmlFor="nameInput">{t('file.name_short')}</label>
+            <input id="nameInput" className="d-input" autoComplete="off" />
+            <button type="submit" className={`d-button ${wantsAdmin ? 'as-host' : ''}`}>
+              {wantsAdmin ? t('login.open_lobby') : t('login.join')}
+            </button>
+            <label className="d-host">
+              <span>{t('login.as_host')}</span>
+              <input type="checkbox" className="switch" checked={wantsAdmin} onChange={(e) => setWantsAdmin(e.target.checked)} />
+            </label>
+            <button type="button" className="d-laptop" onClick={() => {
+              socket.emit('registerHost');
+              playerId.current = 'host';
+              setMe({ name: t('roles.spielleiter'), role: "Spectator", playerId: "host", isAlive: true });
+              setIsHostConsole(true);
+            }}>
+              {t('login.laptop_host')}
+            </button>
+            <p className="d-warn">{t('login.host_warning')}</p>
+          </form>
+        </div>
+        <header className="topbar">
+          <span className={`meta status ${serverReady ? 'on' : ''}`}>{serverReady ? t('ui.online') : t('ui.waking')}</span>
+          <LanguageSelector />
+        </header>
+      </section>
+      <Showcase />
     </div>
   );
 
   const isNight = gamePhase.startsWith('NIGHT');
   return (
-    <div className={`player-app-container ${isNight ? 'night-mode' : ''}`}>
-      <AdminMenu socket={socket} isAdmin={isAdmin} onLogout={logout} />
+    <div className={`player ${isNight ? 'night-mode' : ''}`}>
+      <Atmosphere />
+      <header className="topbar">
+        <span className="brand">{t('login.title')}</span>
+        <span className="meta who">{me.name}</span>
+        <AdminMenu socket={socket} isAdmin={isAdmin} onLogout={logout} />
+      </header>
 
       {gamePhase === 'LOBBY' && (
-        <div style={{ marginBottom: 30 }}>
-          <h1 className="mafia-title" style={{ fontSize: '3rem', marginBottom: '10px' }}>{t('login.title')}</h1>
+        <div className="screen">
+          <Lines key={i18n.language} as="h1" lines={t('lobby.waiting').replace('...', '').split(' ')} className="display-l" />
           <Lobby socket={socket} players={players} isHost={isAdmin} />
           {isAdmin && (
-            <div className="qr-card">
-              <div style={{ background: 'white', padding: '10px', borderRadius: '10px' }}>
-                <QRCode value={CLIENT_URL} size={150} style={{ display: 'block' }} viewBox={`0 0 256 256`} />
-              </div>
+            <div className="qr">
+              <QRCode value={CLIENT_URL} size={132} viewBox={`0 0 256 256`} bgColor="#EAEAE5" fgColor="#080808" />
+              <span className="meta">{CLIENT_URL.replace('https://', '')}</span>
             </div>
           )}
         </div>
       )}
 
       {gamePhase === 'ROLE_REVEAL' && (
-        <div>
-          <RoleCard role={getTranslatedRole(me.role)} name={me.name} />
-          <button disabled={roleConfirmed} onClick={() => {
-            enterFullScreen();
-            requestWakeLock();
-            socket.emit('playerReady', me.playerId);
-            setRoleConfirmed(true);
-          }} className="btn-big-action bg-blue" style={{
-            backgroundColor: roleConfirmed ? '' : '#69756c', cursor: roleConfirmed ? 'default' : 'pointer', transform: roleConfirmed ? 'none' : '', color: '#57233a'
-          }}>
-            {roleConfirmed ? t('app.sun_down') : t('app.ready_first_night')}
-          </button>
-        </div>
+        <RoleReveal role={getTranslatedRole(me.role)} rawRole={me.role} name={me.name}>
+          <Magnetic>
+            <button disabled={roleConfirmed} onClick={() => {
+              enterFullScreen();
+              requestWakeLock();
+              socket.emit('playerReady', me.playerId);
+              setRoleConfirmed(true);
+            }} className="btn-primary">
+              {roleConfirmed ? t('app.sun_down') : t('app.ready_first_night')}
+            </button>
+          </Magnetic>
+        </RoleReveal>
       )}
 
       {gamePhase === 'READY_CHECK' && (
-        <div>
-          <h3>{t('app.sun_down')}</h3>
-          <button onClick={() => {
-            socket.emit('playerReady', me.playerId);
-            setNightReady(true);
-          }} disabled={nightReady} className={`btn-big-action ${nightReady ? 'bg-blue' : 'bg-orange'}`} style={nightReady ? { opacity: 0.6, cursor: 'default' } : {}}>
-            {nightReady ? t('app.waiting_others') : t('app.ready_night')}
-          </button>
+        <div className="screen dusk">
+          <Media video={nightVideo} poster={moon} parallax={false} className="backdrop" />
+          <Lines key={i18n.language} lines={t('app.sun_down').replace('...', '').split(' ')} className="display-xl" />
+          <Magnetic>
+            <button onClick={() => {
+              socket.emit('playerReady', me.playerId);
+              setNightReady(true);
+            }} disabled={nightReady} className="btn-primary">
+              {nightReady ? t('app.waiting_others') : t('app.ready_night')}
+            </button>
+          </Magnetic>
         </div>
       )}
 
       {showGameOverOverlay && (
         <div className={`game-over-overlay winner-${winner?.toLowerCase()}`}>
-          <h1 className="go-title">{t('app.game_over')}</h1>
-          <div className="go-winner-box">
-            {winner === 'MAFIA' ? (
-              <><span style={{ fontSize: '4rem' }}>😈</span><h2>{t('app.mafia_wins')}</h2></>
-            ) : (
-              <><span style={{ fontSize: '4rem' }}>🥳</span><h2>{t('app.citizens_wins')}</h2></>
-            )}
+          <Media video={winner === 'MAFIA' ? mafiaWinVideo : townWinVideo} poster={winner === 'MAFIA' ? mafiaWinPoster : townWinPoster} parallax={false} className="backdrop" once />
+          <div className="go-text">
+            <span className="meta">{t('app.game_over')}</span>
+            <Lines lines={t(winner === 'MAFIA' ? 'app.mafia_wins' : 'app.citizens_wins').split(' ')} className="display-xl" />
           </div>
         </div>
       )}
 
-      {gamePhase.startsWith('NIGHT') && <NightPhase socket={socket} phase={gamePhase} me={me} players={players} duration={phaseDuration} />}
+      {gamePhase.startsWith('NIGHT') && <NightPhase socket={socket} phase={gamePhase} me={me} players={players} duration={phaseDuration} cue={nightCue} />}
       {gamePhase.startsWith('DAY') && <DayPhase socket={socket} phase={gamePhase} me={me} players={players} tieCandidates={tieCandidates} currentVotes={currentVotes} opener={discussionOpener} />}
 
       {!me.isAlive && me.role !== 'Spectator' && gamePhase !== 'LOBBY' && gamePhase !== 'GAME_OVER' && (
-        <div className="dead-overlay">
-          <h1>{t('app.you_are_dead')} <br />💀</h1>
-          <p>{t('app.wait_for_end')}</p>
-        </div>
+        <DeathScreen title={t('app.you_are_dead')} text={t('app.wait_for_end')} />
       )}
 
       {gamePhase === 'GAME_OVER' && (
-        <div>
-          <h1>{t('app.game_over')}!</h1>
-          <h2>{announcement}</h2>
+        <div className="screen">
+          {winner && <img className="final-still" src={winner === 'MAFIA' ? mafiaWinPoster : townWinPoster} alt="" />}
+          <Lines as="h1" lines={t('app.game_over').split(' ')} className="display-xl" />
+          <h2 className="lead">{announcement}</h2>
         </div>
       )}
     </div>

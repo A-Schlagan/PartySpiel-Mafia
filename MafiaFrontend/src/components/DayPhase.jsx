@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Lines, Media } from '../design/Fx';
+import { morningVideo, morningPoster } from '../design/art';
 
 export default function DayPhase({ socket, phase, me, players, tieCandidates, currentVotes, opener }) {
     const { t } = useTranslation();
@@ -44,73 +46,54 @@ export default function DayPhase({ socket, phase, me, players, tieCandidates, cu
         return t('day.title_report'); 
     };
 
-    return (
-        <div className="day-phase-container">
-            <h1>{getPhaseTitle()}</h1>
+    const voting = phase === 'DAY_VOTE' || phase === 'DAY_TIEBREAKER';
 
-            {phase === 'DAY_ANNOUNCE' && (
-                <p className="pulse-text" style={{fontSize: '1.2rem', color: '#aaa'}}>
-                    {t('day.announcement')}
-                </p>
-            )}
+    return (
+        <div className={`day ${voting ? 'is-voting' : ''}`}>
+            {!voting && <Media video={morningVideo} poster={morningPoster} parallax={false} className="day-art" once />}
+            <Lines key={getPhaseTitle()} as="h1" lines={getPhaseTitle()} className="display-l" />
+
+            {phase === 'DAY_ANNOUNCE' && <><p className="town-wakes">{t('cue.morning')}</p><p className="lead pulse">{t('day.announcement')}</p></>}
 
             {phase === 'DAY_DISCUSS' && opener && (
-                <div className="opener-box">
-                    <span className="opener-label">{t('day.opener_label')}</span>
-                    <span className="opener-name">🎤 {opener}</span>
+                <div className="opener">
+                    <span className="meta">{t('day.opener_label')}</span>
+                    <Lines key={opener} as="p" lines={opener} className="display-xl" />
                 </div>
             )}
 
-            {(phase === 'DAY_VOTE' || phase === 'DAY_TIEBREAKER') && (
-                <div className="vote-section">
-
+            {voting && (
+                <div className="vote">
                     {phase === 'DAY_TIEBREAKER' ? (
-                        <div className="tiebreaker-info">
-                            <h3 className="tie-title">{t('day.tie_title')}</h3>
-                            <p>
-                                {t('day.tie_desc')}
-                                <br />
-                                <small>{t('day.tie_subdesc')}</small>
-                            </p>
+                        <div className="tie">
+                            <h3>{t('day.tie_title')}</h3>
+                            <p>{t('day.tie_desc')} {t('day.tie_subdesc')}</p>
                         </div>
                     ) : (
-                        <p>{t('day.vote_prompt')}</p>
+                        <p className="lead">{t('day.vote_prompt')}</p>
                     )}
 
-                    <div className="candidates-grid">
+                    <div className="targets">
                         {candidates.map(p => {
                             const voters = getVotersForCandidate(p.playerId);
-
                             return (
                                 <button key={p.playerId}
                                     onClick={() => vote(p.playerId)}
                                     disabled={votedFor !== null}
-                                    className={`btn-vote ${votedFor === p.playerId ? 'selected' : ''}`}
-                                    style={{ display: 'flex', alignItems: 'center', gap: '5px' }}
-                                >
-                                    <span style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>👉 {p.name}</span>
-
-                                    {voters.length > 0 && (
-                                        <div style={{ fontSize: '0.8rem', color: '#154717', marginTop: '2px' }}>
-                                            {voters.map(v => ` ${v}`).join(', ')}
-                                        </div>
-                                    )}
+                                    className={`target btn-vote ${votedFor === p.playerId ? 'selected' : ''}`}>
+                                    <span className="p-name">{p.name}</span>
+                                    {voters.length > 0 && <span className="meta voters">{voters.join(', ')}</span>}
                                 </button>
                             );
                         })}
                     </div>
 
-                    <div className="votes-against-me-box">
-                        <p className="votes-against-me-title">{t('day.votes_against_me')}</p>
-                        <div className="votes-against-me-list">
-                            {votesAgainstMe.length > 0
-                                ? `😒 ${votesAgainstMe.join(', ')}`
-                                : <span style={{ color: '#161B1F', fontStyle: 'italic', fontWeight: 'normal' }}>{t('day.no_votes')}</span>
-                            }
-                        </div>
-                    </div>
+                    {votedFor && <p className="meta confirmed">{t('day.vote_confirmed')}</p>}
 
-                    {votedFor && <p className="vote-confirmed">{t('day.vote_confirmed')}</p>}
+                    <div className={`against ${votesAgainstMe.length > 0 ? 'hot' : ''}`}>
+                        <span className="meta">{t('day.votes_against_me')}</span>
+                        <strong>{votesAgainstMe.length > 0 ? votesAgainstMe.join(', ') : t('day.no_votes')}</strong>
+                    </div>
                 </div>
             )}
         </div>
